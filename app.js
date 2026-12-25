@@ -16,11 +16,15 @@ const fields = list => `<dl class="fields">${list.map(([label,value])=>`<div><dt
 const modal=$('#modal');
 const ui={area:'search',tab:'requests',search:'',status:'',sort:'default',page:1,filter:'',pending:false,selected:examples.cases[0].id};
 const size=5;
-let cases=[],decisions=[],local={cases:[],decisions:[]},temporary=false,saving=false;
+let cases=[],decisions=[],decisionRecords=[],local={cases:[],decisions:[]},temporary=false,saving=false;
 let toastTimer,imports=[],channel;
 const current = ()=>cases.find(c=>c.id===ui.selected);
+const lastRecord=(c,r)=>decisionRecords.find(d=>d.caseId===c.id && d.requestId===r.id);
+const requestsLocked=c=>Judge.finalRuling(c.route,c.step.judgement);
 const findDecision = (c,r)=>decisions.find(d=>d.caseId===c.id && d.requestId===r.id);
 const pending = c=>c.requests.filter(r=>!findDecision(c,r)).length;
+const actionable=c=>requestsLocked(c)?0:pending(c);
+const remainingLabel=c=>pending(c)?pending(c)+(requestsLocked(c)?' دون قرار':' قيد المراجعة'):'تم البت';
 const bucket = d=>!d?'waiting':d.mode==='reject'?'rejected':'accepted';
 const statusLabels={waiting:'قيد المراجعة',accepted:'مقبول',rejected:'مرفوض'};
 const caseStatus = c=>`<span class="status ${c.status==='جارية'?'deferred':c.status==='وارد'?'incoming':''}">${esc(c.status)}</span>`;
@@ -35,7 +39,10 @@ function toast(message) {
 }
 function merge() {
   cases=[...local.cases.slice().reverse(),...examples.cases].map(enrichCase);
-  decisions=[...examples.decisions,...local.decisions];
+  // A saved cancellation must mask the sample decision as well as any previous user decision.
+  const unmodified=examples.decisions.filter(d=>!local.decisions.some(s=>s.caseId===d.caseId && s.requestId===d.requestId));
+  decisionRecords=[...local.decisions,...unmodified.map(d=>({...d,revision:0}))];
+  decisions=decisionRecords.filter(d=>!d.cancelled);
 }
 async function start() {
   try {
@@ -76,10 +83,10 @@ function header() {
     </div>
   </div>`;
 }
-const pendingCount=()=>cases.reduce((sum,c)=>sum+pending(c),0);
+const pendingCount=()=>cases.reduce((sum,c)=>sum+actionable(c),0);
 function filtered() {
   const query=Judge.digits(ui.search).toLowerCase();
-  const rows=cases.filter(c=>(!ui.status||c.status===ui.status) && (!ui.pending||pending(c)) &&
+  const rows=cases.filter(c=>(!ui.status||c.status===ui.status) && (!ui.pending||actionable(c)) &&
     [c.title,c.number,c.reference,c.type,c.applicant,c.court,...c.people.map(p=>p.name)].join(' ').toLowerCase().includes(query));
   if(ui.sort==='new') rows.sort((a,b)=>b.filed.localeCompare(a.filed));
   if(ui.sort==='number') rows.sort((a,b)=>a.number.localeCompare(b.number));
@@ -163,12 +170,13 @@ function main() {
   }
 }
 function requests(c) {
+  const locked=requestsLocked(c),labels=locked?{...statusLabels,waiting:'دون قرار'}:statusLabels;
   const rows=c.requests.map((r,i)=>({r,i,d:findDecision(c,r)})).filter(({d})=>!ui.filter||bucket(d)===ui.filter);
   const monetary=rows.some(x=>x.r.amount!==null);
   return `<div class="section-top">
     <div><h2>الطلبات الفرعية</h2><p>مقدّمة من ${esc(c.applicant)} <span class="dot">•</span> ${dateTag(c.submitted)}</p></div>
     <div class="tools">
-      <label class="select-wrap">${icon('sliders')}<select id="filter" aria-label="حالة الطلب">${choices([['','جميع الحالات'],...Object.entries(statusLabels)],ui.filter)}</select>${icon('down')}</label>
+      <label class="select-wrap">${icon('sliders')}<select id="filter" aria-label="حالة الطلب">${choices([['','جميع الحالات'],...Object.entries(labels)],ui.filter)}</select>${icon('down')}</label>
       ${smallButton('print','طباعة الطلبات','print')}
     </div></div>
     ${!rows.length?empty('لا توجد طلبات بهذه الحالة',button('all','عرض جميع الطلبات','','link')):`
@@ -181,8 +189,8 @@ function requests(c) {
         <span class="subtext" title="${esc(r.reason)}">${esc(r.reason)}</span></th>
         <td data-label="المطلوب (د.ب)">${r.amount===null?'غير مالي':money(r.amount)}</td>
         <td data-label="المقبول (د.ب)" class="${d?.accepted?'positive':''}">${money(d?.accepted)}</td>
-        <td class="state">${badge(d)}</td>
-        <td class="action">${button('request',d?'عرض القرار':'اتخاذ قرار',d?'eye':'gavel',d?'btn':'btn primary',`data-i="${i}" aria-label="${d?'عرض القرار':'اتخاذ قرار'} للطلب ${i+1}، ${esc(r.name)}"`)}</td>
+        <td class="state">${!d&&locked?'<span class="badge waiting">دون قرار</span>':badge(d)}</td>
+        <td class="action">${button('request',d?'عرض القرار':locked?'عرض الطلب':'اتخاذ قرار',d||locked?'eye':'gavel',d||locked?'btn':'btn primary',`data-i="${i}" aria-label="${d?'عرض القرار':locked?'عرض الطلب':'اتخاذ قرار'} للطلب ${i+1}، ${esc(r.name)}"`)}</td>
       </tr>`).join('')}</tbody>
       ${monetary?`<tfoot><tr><td></td><th scope="row">${ui.filter?'إجمالي المعروض':'الإجمالي'} <small>(د.ب)</small></th>
         <td data-label="المطلوب">${money(Judge.total(rows.map(x=>x.r),'amount'))}</td>

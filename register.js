@@ -36,7 +36,8 @@ async function saveStep(c,changes,description) {
   saving=true;
   try {
     const next={...c.step,...changes,revision:c.step.revision+1,events:[{description,at:new Date().toISOString()},...c.step.events]};
-    if(!temporary) await storage.change(next);
+    const expected=changes.judgement?.stage==='issued'?c.requests.map(r=>[r.id,Judge.revision(lastRecord(c,r))]):[];
+    if(!temporary) await storage.change(next,expected);
     local.steps=[...(local.steps||[]).filter(x=>x.id!==c.id),next];
     if(modal.open)modal.close();
     merge();render();channel?.postMessage('change');toast(description+' · محاكاة محلية');
@@ -134,7 +135,7 @@ function drawRows() {
       <small>${ongoing?'القادمة '+(h?dateTag(h.day):'—'):esc(c.session||'—')+(h?' · '+number(h.time):'')}</small></td>
       <td>${ongoing?sourceLabels[c.ongoing]+`<small>${esc(c.step.reason||c.meta.reason)}</small>`:caseStatus(c)}</td>
       <td>${recordButton(c,'requests',c.requests.length===1?'طلب واحد':c.requests.length===2?'طلبان':c.requests.length+' طلبات','link','list')}
-      <small>${pending(c)?pending(c)+' قيد المراجعة':'تم البت'}</small></td>
+      <small>${remainingLabel(c)}</small></td>
       <td><div class="route-actions">${button('work',c.step.judgement?'عرض الحكم':c.route==='correction'?'التصحيح':c.route==='cassation'?'التمييز':'الحكم','gavel','btn primary',attrs)}
       ${smallButton('operations','إجراءات القضية '+esc(c.number),'sliders',attrs)}</div></td></tr>`;
     }).join('')}</tbody></table>

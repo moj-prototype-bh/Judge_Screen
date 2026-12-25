@@ -1,7 +1,6 @@
 'use strict';
 const storage = (() => {
   let db;
-  const conflict = 'سبق اعتماد هذا الطلب في نافذة أخرى. تم تحديث الملف دون استبدال القرار.';
   function connect() {
     return new Promise((resolve,reject)=>{
       const task=indexedDB.open('civil-judge-demo-v1',2);
@@ -31,7 +30,7 @@ const storage = (() => {
       tx.objectStore(store).add(data);
       tx.oncomplete=resolve;
       tx.onabort=()=>{
-        const message=store==='decisions'?conflict:'سبق استيراد هذه الدعوى. لم تُستبدل النسخة المحفوظة أو قراراتها.';
+        const message='سبق استيراد هذه الدعوى. لم تُستبدل النسخة المحفوظة أو قراراتها.';
         reject(Error(tx.error?.name==='ConstraintError'?message:'تعذر الحفظ المحلي. تحقق من مساحة المتصفح وأعد المحاولة.'));
       };
     });
@@ -68,14 +67,42 @@ const storage = (() => {
       };
     });
   }
-  function change(data) {
+  // Both paths serialize on the same two stores. A stale tab cannot change a final ruling's requests.
+  function decide(next,route) {
     return new Promise((resolve,reject)=>{
-      const tx=db.transaction('workflow','readwrite'),s=tx.objectStore('workflow');
+      const tx=db.transaction(['decisions','workflow'],'readwrite');
+      const records=tx.objectStore('decisions');
+      const step=tx.objectStore('workflow').get(next.caseId);
+      const read=records.get([next.caseId,next.requestId]);
+      let message='تعذّر حفظ القرار محليًا.';
+      read.onsuccess=()=>{
+        if(Judge.finalRuling(route,step.result?.judgement)){
+          message='صدر الحكم النهائي في نافذة أخرى. لم يُحفظ التغيير.';
+        }else if(Judge.revision(read.result)!==next.revision-1){
+          message=next.history.length===0?'سبق اعتماد هذا الطلب في نافذة أخرى. لم يُستبدل القرار.':'تغيّر قرار الطلب في نافذة أخرى. راجع آخر نسخة.';
+        }else{
+          records.put(next);return;
+        }
+        tx.abort();
+      };
+      tx.oncomplete=resolve;
+      tx.onabort=()=>reject(Error(message));
+    });
+  }
+  function change(data,expected=[]) {
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(['workflow','decisions'],'readwrite'),s=tx.objectStore('workflow');
       const read=s.get(data.id);
       let stale=false;
       read.onsuccess=()=>{
         if((read.result?.revision||0)!==data.revision-1 || read.result?.judgement?.stage==='issued' && data.judgement?.stage!=='issued') {
           stale=true;tx.abort();return;
+        }
+        for(const [requestId,revision] of expected){
+          const record=tx.objectStore('decisions').get([data.id,requestId]);
+          record.onsuccess=()=>{
+            if(!stale && Judge.revision(record.result)!==revision){stale=true;tx.abort();}
+          };
         }
         s.put(data);
       };
@@ -83,5 +110,5 @@ const storage = (() => {
       tx.onabort=()=>reject(Error(stale?'تغيّر الملف في نافذة أخرى. أعد تحميل الصفحة قبل المتابعة.':'تعذّر حفظ التعديل محليًا.'));
     });
   }
-  return {load,filings,change,addCase:c=>insert('cases',c),decide:d=>insert('decisions',d)};
+  return {load,filings,change,addCase:c=>insert('cases',c),decide};
 })();

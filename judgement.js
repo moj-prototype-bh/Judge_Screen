@@ -104,9 +104,16 @@ function nextPhase(stage) {
   if(dirty) return editorError('احفظ تغييرات المسودة قبل المتابعة.');
   if(!validateEditor())return;
   const issue=stage==='issued';
+  const c=current(),final=issue&&!nonFinal();
+  const policy=final?'سيُقفل الحكم النهائي وقرارات الطلبات. سيُحتسب المعتمد فقط.':
+    issue?'هذا حكم غير نهائي. تبقى قرارات الطلبات قابلة للتعديل والإلغاء.':
+    'ستُقفل مسودة الحكم للمداولة. يمكنك تعديل قرارات الطلبات أو إلغاؤها حتى النطق النهائي.';
   show(issue?'تأكيد محاكاة النطق':'تأكيد الجاهزية للمداولة',
     `<p>${number(current().number)} · ${esc(editorLabel())}</p><p class="wrap">${esc(edit.text)}</p>
-    <p class="note">${issue?'سيغلق هذا الإجراء محرر النسخة التجريبية دون إرسال أي إعلان أو رسالة.':'ستُقفل المسودة التجريبية للمراجعة. يبقى النطق خطوة مستقلة.'}</p>`,
+    <p class="note">${policy}</p>
+    ${final?`<p>الطلبات دون قرار · ${pending(c)} من ${c.requests.length}</p>
+    <p>المقبول المعتمد · ${bd(Judge.total(c.requests.map(r=>findDecision(c,r)||{}),'accepted'))}</p>
+    ${requestSnapshots(c).length||[...requestEdits.values()].some(v=>v.revoking)?'<p class="wrap">توجد تغييرات غير مؤكدة على الطلبات. ستُستبعد عند النطق النهائي.</p>':''}`:''}`,
     button('advance',issue?'تأكيد المحاكاة':'تأكيد الجاهزية','check','btn primary',`data-stage="${stage}"`)+cancel());
 }
 async function persistJudgement(stage) {
@@ -117,11 +124,13 @@ async function persistJudgement(stage) {
     stage==='issued'&&phase===(c.route==='cassation'?'draft':'ready');
   if(!allowed || stage!=='draft' && dirty) throw Error('تغيّرت مرحلة الحكم. راجع المسودة المحفوظة.');
   const at=new Date().toISOString();
-  const judgement={...structuredClone(edit),requestDrafts:requestSnapshots(c),stage,[{draft:'savedAt',ready:'readyAt',issued:'issuedAt'}[stage]]:at};
+  const final=stage==='issued'&&!nonFinal();
+  const judgement={...structuredClone(edit),requestDrafts:final?[]:requestSnapshots(c),stage,[{draft:'savedAt',ready:'readyAt',issued:'issuedAt'}[stage]]:at};
   const changes={judgement};
   if(stage==='issued'&&nonFinal())Object.assign(changes,{ongoing:'N',previous:c.hearings[0]?.day,reason:'حكم غير نهائي',hearing:{day:edit.next,time:edit.time,kind:'جلسة '+c.session,place:c.room}});
   await saveStep(c,changes,phases[stage]);
-  edit=structuredClone(current().step.judgement);dirty=false;main();
+  edit=structuredClone(current().step.judgement);if(final)requestEdits.clear();
+  dirty=false;main();
 }
 const judgementActions={
   ...requestActions,

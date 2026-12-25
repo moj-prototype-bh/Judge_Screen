@@ -1,0 +1,22 @@
+{
+  "id": "DRAFT-SAMPLE-15482",
+  "status": "registered",
+  "registration": { "number": "01/2026/02016/9", "date": "2026-12-23T08:00:00Z" },
+  "caseType": "مدنية",
+  "applicant": { "name": "مقدم الطلب التجريبي", "role": "self" },
+  "topic": {
+    "main": "contract",
+    "courtId": "demo",
+    "courts": [{ "id": "demo", "name": "المحكمة الكبرى المدنية" }]
+  },
+  "parties": [
+    { "id": "P1", "role": "المدعي", "name": "مقدم الطلب التجريبي", "isApplicant": true },
+    { "id": "P2", "role": "المدعى عليه", "name": "شركة المقاولات التجريبية" }
+  ],
+  "subtopics": [
+    { "id": "SUB-1", "name": "مستحقات عقد المقاولة", "reason": "سداد المستحقات الواردة في الدفعة الأخيرة من عقد المقاولة.", "amount": "2300.125", "against": "P2" },
+    { "id": "SUB-2", "name": "تعويض عن التأخير في تنفيذ المقاولة", "reason": "تأخر المقاول عن موعد التسليم.", "amount": "600", "against": "all" },
+    { "id": "SUB-3", "name": "تكلفة إصلاح أعمال المقاولة", "reason": "أعمال الإصلاح الموضحة في التقرير التجريبي.", "amount": "415.750", "against": "P2" }
+  ],
+  "files": [{ "name": "عقد تجريبي.pdf" }]
+}

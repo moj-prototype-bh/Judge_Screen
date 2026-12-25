@@ -81,6 +81,20 @@ const Judge = (() => {
     if((mode==='change' || mode==='reject') && !reason.trim()) throw Error('أدخل سبب القرار قبل المتابعة.');
     return {caseId:c.id,requestId:r.id,requested:r.amount,accepted,mode,reason:reason.trim(),judge,at:new Date().toISOString()};
   }
-  return {judge,modes,parse,money,total,digits,registered,decision};
+  // In the civil editor only, N represents a non-final ruling followed by another hearing.
+  const finalRuling=(route,j)=>j?.stage==='issued' && !(route==='civil' && j.mode==='N');
+  const revision=d=>d?(d.revision??1):0;
+  function revise(c,r,previous,values){
+    if(finalRuling(c.route,c.step.judgement))throw Error('صدر الحكم النهائي. طلبات هذه الدعوى للقراءة فقط.');
+    if(!c.requests.includes(r) || previous && (previous.caseId!==c.id||previous.requestId!==r.id))
+      throw Error('تعذرت مطابقة القرار بالطلب.');
+    const cancel=values===null;
+    if(cancel&&(!previous||previous.cancelled))throw Error('لا يوجد قرار لإلغائه.');
+    const next=cancel?{caseId:c.id,requestId:r.id,requested:r.amount,accepted:null,cancelled:true,judge,at:new Date().toISOString()}
+      :decision(c,r,values);
+    const {history=[],...last}=previous||{};
+    return {...next,revision:revision(previous)+1,history:previous?[last,...history]:[]};
+  }
+  return {judge,modes,parse,money,total,digits,registered,decision,finalRuling,revision,revise};
 })();
 if(typeof module!=='undefined') module.exports=Judge;

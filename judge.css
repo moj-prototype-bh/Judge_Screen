@@ -111,6 +111,18 @@
 .decision-record.to-confirm{background:#eef5ff;border:1px solid #c3d6f0}
 .decision-buttons{justify-content:flex-start;margin-top:10px}
 .decision-buttons .btn{padding-inline:12px;font-size:12px}
+.decision-policy,.editing-decision,.decision-trail,.clear-choice{font-size:11.5px;margin-top:9px}
+.decision-policy{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.decision-policy .icon,.decision-buttons .icon,.clear-choice .icon{width:16px;height:16px}
+.editing-decision{color:var(--blue);background:var(--tint);padding:7px 10px;border-radius:6px;margin-bottom:10px}
+.manage-decision{border-top:1px solid var(--line);padding-top:11px}
+.manage-decision .btn{color:var(--blue)}
+.manage-decision .undo-decision{color:var(--red);border-color:#ebc8c9}
+.undo-decision:hover:not(:disabled){background:#fff0f0;border-color:var(--red)}
+.undo-confirm{margin-top:9px;border-top:1px solid #ebc8c9;padding-top:5px;color:var(--red)}
+.decision-trail>div{padding:8px 12px;border-inline-start:2px solid #ccdcec;margin-top:6px}
+.current-mark{color:var(--blue);padding-inline-start:10px}
+.decision-trail small{color:var(--muted)}
 @media(max-width:1190px){
  .inline-request,#requestSummary{padding:15px 16px}
  .decision-inputs{gap:8px}
@@ -204,7 +216,7 @@
  .writer-actions .btn {font-size:11px;padding-inline:10px}
 }
 @media print{
- .decision-inputs,.request-modes,.request-info,.decision-buttons,.to-confirm,.request-error{display:none!important}
+ .decision-inputs,.request-modes,.request-info,.decision-buttons,.to-confirm,.request-error,.undo-confirm,.clear-choice,.decision-policy,.decision-trail{display:none!important}
  .inline-request{break-inside:avoid}
  .judge-writing{display:block}
  #finder,.queues,.casebar,.books,.judge-side,.writer-actions,.draft-header button,.docket .tools,.route-actions,.ledger th:last-child,.ledger td:last-child {display:none!important}

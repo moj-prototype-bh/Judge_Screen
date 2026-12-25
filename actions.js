@@ -29,7 +29,8 @@ function openRequest(i) {
     <div class="row"><span>دعوى ${number(c.number)} · طلب ${i+1}</span>${badge(d)}</div>
     <h3>${esc(r.name)}</h3>${requestInfo(c,r)}
   </div>`;
-  show('تفاصيل القرار',description+decisionDetails(d),button('close','إغلاق','','btn primary'),true);
+  show('تفاصيل القرار',description+decisionDetails(d)+decisionTrail(d),
+    (requestsLocked(c)?'':button('manageRequest','مراجعة القرار في المسودة','edit','btn primary',`data-i="${i}"`))+button('close','إغلاق'),true);
 }
 function openCase(id,tab='requests',index) {
   if(modal.open) modal.close();
@@ -96,6 +97,7 @@ function guide() {
     <li>اتخذ قرار كل طلب داخل محرر المسودة. يوصلك زر «اتخاذ قرار» من ملف الدعوى إلى الطلب نفسه في المحرر.</li>
     <li>للطلب المالي يمكنك قبول المبلغ المطلوب أو إدخال مبلغ آخر بالدينار البحريني، حتى ثلاثة أرقام بعد الفاصلة.</li>
     <li>اكتب سبب التعديل أو الرفض، ثم راجع القرار قبل اعتماده. يحتفظ النموذج بالمبلغ الأصلي والقرار لكل طلب على حدة.</li>
+    <li>قبل صدور الحكم النهائي، اختر «تعديل القرار» لتغيير القبول أو الرفض أو المبلغ أو السبب، أو «إلغاء القرار» لإعادة الطلب إلى قيد المراجعة. يعرض سجل التعديلات القرارات السابقة.</li>
     <li>لفحص طلبات جديدة، افتح «استيراد» واختر سجلًا من «رفع دعوى» أو ملف المثال.</li>
   </ol><p class="note">هذا نموذج محلي ببيانات تجريبية. لا يصدر أحكامًا أو يغيّر سجلات المحاكم.</p>`,button('close','إغلاق','','btn primary'));
 }
@@ -103,7 +105,7 @@ const actions={
   ...registerActions,...judgementActions,
   close:()=>modal.close(),help:guide,print:()=>window.print(),browse:drawer,
   profile:()=>show('حساب القاضي التجريبي',fields([['الاسم','القاضي '+Judge.judge],['الدائرة','المدنية الثالثة'],['الحفظ',temporary?'مؤقت':'في هذا المتصفح'],['البيئة','محاكاة محلية']]),button('help','دليل الاستخدام','info')),
-  notifications:()=>show('طلبات بانتظار القرار',cases.filter(c=>pending(c)).map(c=>item('folder',number(c.number),esc(c.title),
+  notifications:()=>show('طلبات بانتظار القرار',cases.filter(c=>actionable(c)).map(c=>item('folder',number(c.number),esc(c.title),
     button('waiting','مراجعة ('+pending(c)+')','list','btn',`data-id="${esc(c.id)}"`))).join('')||empty('تم البت في جميع الطلبات'),'',true),
   waiting:b=>{openCase(b.dataset.id);ui.filter='waiting';main();},
   open:b=>openCase(b.dataset.id,b.dataset.tab,b.dataset.i),
@@ -121,6 +123,7 @@ const actions={
     show(esc(doc.name),`<p class="muted">مستند تجريبي · ${number(current().number)}</p><p class="wrap">${esc(doc.body)}</p>`);
   },
   request:b=>openRequest(Number(b.dataset.i)),import:importer,
+  manageRequest:b=>{startEditor(b);focusRequest(Number(b.dataset.i));},
   source:()=>show('مصدر الطلبات الفرعية',`<p>${current().id.startsWith('demo/')?'تُحاكي هذه الدعوى طلبات أُدخلت عند رفع دعوى.':'هذه نسخة محلية من طلبات دعوى مسجّلة في نموذج رفع دعوى.'}</p>
   <p>تظل المبالغ المطلوبة كما قدّمها صاحب الطلب. تُعرض المبالغ المقبولة والقرارات هنا فقط.</p>`,button('import','استيراد من رفع دعوى','inbox','btn primary')),
   choose:()=>$('#upload').click(),
