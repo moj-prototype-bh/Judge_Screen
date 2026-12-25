@@ -1,0 +1,80 @@
+'use strict';
+// Only approved decisions count. An open revision must be finished or discarded before using the ruling.
+function judgementGate(c) {
+  const total=c.requests.length, left=pending(c);
+  const editing=c.requests.findIndex(r=>requestValues(r).editing||requestValues(r).revoking);
+  const next=editing>=0?editing:c.requests.findIndex(r=>!findDecision(c,r));
+  const closed=requestsLocked(c);
+  const blocked=!closed && next>=0;
+  const label=String(next+1).padStart(2,'0');
+  const text=editing>=0
+    ?`أكمل التعديل على الطلب ${label} أو تراجع عنه لتفعيل إجراءات الحكم.`
+    :left?`اعتمد قرارًا لكل طلب فرعي لتفعيل إجراءات الحكم. المتبقي ${left} من ${total}.`:'';
+  return {total,left,done:total-left,next,label,editing,blocked,closed,text};
+}
+function requestProgress(c,g) {
+  const complete=!g.left && !g.closed;
+  const cue=g.closed?'صدر الحكم النهائي. الطلبات للقراءة فقط.':
+    g.editing>=0?g.text:complete?'يمكنك تعديل القرارات أو إلغاؤها حتى صدور الحكم النهائي.':
+    'اختر قرارًا لكل طلب، ثم راجعه واعتمده لتفعيل الحكم الرئيسي.';
+  const jump=g.closed?'':g.blocked?
+    button('nextPending','الطلب '+g.label,'down','link progress-jump'):
+    button('jumpJudgement',edit.stage==='issued'?'عرض الحكم':'الانتقال إلى الحكم','left','link progress-jump');
+  return `<div class="row"><h2 id="requestsHeading"><span class="step-index">1</span>الطلبات الفرعية</h2>
+    <span class="file-progress ${complete?'complete':''}">${complete?icon('approved'):''}تم اعتماد ${g.done} من ${g.total}</span></div>
+    ${g.total?`<progress aria-label="قرارات الطلبات المعتمدة" max="${g.total}" value="${g.done}"></progress>`:''}
+    <div class="step-cue"><p class="decision-policy">${cue}</p>${jump}</div>`;
+}
+function rulingGuidance(c,g) {
+  if(g.closed)return `<div class="step-message">${icon('lock')}صدر الحكم النهائي. الحكم والطلبات للقراءة فقط.</div>`;
+  if(edit.stage==='issued')return `<div class="step-message">${icon('info')}صدر حكم غير نهائي. يمكنك تعديل قرارات الطلبات.</div>`;
+  if(g.blocked)return `<div class="step-message blocked">${icon('lock')}<div>
+    <strong>إجراءات الحكم غير متاحة بعد</strong><p id="gateReason">${g.text}</p>
+    ${button('nextPending','العودة إلى الطلب '+g.label,'right','link')}</div></div>`;
+  const ready=edit.stage==='ready';
+  const hint=ready?'المسودة جاهزة للمداولة. راجع المنطوق قبل محاكاة النطق.':
+    c.route==='correction'?'حدّد الحكم الأصلي ثم اختر القرار.':
+    !edit.judge?'اختر القاضي المكلّف في هيئة المداولة قبل حفظ المسودة.':
+    edit.stage==='draft'?'راجع المسودة واحفظ أي تعديل قبل المتابعة.':'اختر نوع القرار، ثم اكتب المنطوق أو أنشئه من القالب.';
+  return `<div class="step-message available">${icon('approved')}<div><strong>تم اعتماد جميع الطلبات</strong><p>${hint}</p></div></div>`;
+}
+function refreshFlow(c,justSaved) {
+  const g=judgementGate(c);
+  $('#requestSummary').innerHTML=requestProgress(c,g)+requestTotals(c);
+  $('#rulingGuide').innerHTML=rulingGuidance(c,g);
+  const panel=$('#rulingPanel');
+  panel.classList.toggle('is-blocked',g.blocked);
+  for(const fieldset of document.querySelectorAll('.ruling-fields')){
+    fieldset.disabled=g.blocked;
+  }
+  const actionReason=$('#actionReason');
+  actionReason.hidden=!g.blocked||edit.stage==='issued';
+  actionReason.textContent=g.editing>=0?'أكمل تعديل الطلب '+g.label+' أو تراجع عنه أولًا.':
+    `بقي ${g.left} من ${g.total} دون قرار معتمد.`;
+  syncDraftActions();
+  for(const el of document.querySelectorAll('.writer-actions button, [data-action=generate], [data-action=original]')){
+    if(g.blocked)el.setAttribute('aria-describedby','gateReason');
+    else el.removeAttribute('aria-describedby');
+  }
+  document.querySelector('.next-action')?.remove();
+  if(justSaved!=null && g.next!==justSaved && !g.closed && edit.stage!=='issued'){
+    const row=$('#request'+justSaved);
+    const action=g.blocked?button('nextPending','متابعة إلى الطلب '+g.label,'left','btn next-action'):
+      button('jumpJudgement','الانتقال إلى الحكم','left','btn primary next-action');
+    row.insertAdjacentHTML('beforeend',action);
+    const next=row.querySelector('.next-action');
+    next.focus({preventScroll:true});
+    next.scrollIntoView({block:'nearest'});
+  }
+}
+function jumpJudgement(){
+  const g=judgementGate(current());
+  if(g.blocked)return focusRequest(g.next);
+  const panel=$('#rulingPanel');
+  panel.focus({preventScroll:true});
+  panel.scrollIntoView({block:'start'});
+}
+function nextPending(){
+  const {next}=judgementGate(current());
+  if(next>=0)focusRequest(next);
+}

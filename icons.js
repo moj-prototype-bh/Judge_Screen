@@ -1,6 +1,7 @@
 'use strict';
 const icon = (() => {
   const paths = {
+    lock:'M6 10h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm1 0V7a5 5 0 0 1 10 0v3m-5 5v2',
     folder:'M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v2M3 7v11a2 2 0 0 0 2 2h14l3-9H6l-3 8',
     calendar:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m4 0h1M7 17h1m3 0h1',
     gavel:'M8 7l6-6m-5 5 9 9m-5-13 9 9m-6 5 7-7M2 20l9-9 2 2-9 9zM12 21h10',

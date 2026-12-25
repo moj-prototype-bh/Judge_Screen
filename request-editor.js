@@ -36,17 +36,15 @@ function requestInfo(c,r) {
   </details>`;
 }
 function requestTotals(c){
-  return `<div class="row"><h2 id="requestsHeading">طلبات رفع الدعوى <span class="count">${c.requests.length}</span></h2>
-      <span class="file-progress">${pending(c)?remainingLabel(c):'تم البت في جميع الطلبات'}</span></div>
-    ${c.requests.some(r=>r.amount!==null)?`<div class="request-totals">
-      <span>إجمالي المطلوب <strong>${bd(Judge.total(c.requests,'amount'))}</strong></span>
-      <span>المقبول المعتمد <strong class="total-awarded">${bd(Judge.total(c.requests.map(r=>findDecision(c,r)||{}),'accepted'))}</strong></span>
-    </div>`:''}
-    <p class="decision-policy">${icon('info')}${requestsLocked(c)?'صدر الحكم النهائي. الطلبات للقراءة فقط.':'يمكن تعديل القرار أو إلغاؤه حتى صدور الحكم النهائي.'}</p>`;
+  if(!c.requests.some(r=>r.amount!==null))return '';
+  return `<div class="request-totals">
+    <span>إجمالي المطلوب <strong>${bd(Judge.total(c.requests,'amount'))}</strong></span>
+    <span>المقبول المعتمد <strong class="total-awarded">${bd(Judge.total(c.requests.map(r=>findDecision(c,r)||{}),'accepted'))}</strong></span>
+  </div>`;
 }
 function requestDesk(c){
   return `<section class="panel request-desk" id="requestDesk" tabindex="-1" aria-labelledby="requestsHeading">
-      <div id="requestSummary" aria-live="polite">${requestTotals(c)}</div>
+      <div id="requestSummary" aria-live="polite"></div>
       ${c.requests.map((r,i)=>`<article tabindex="-1" class="inline-request" aria-labelledby="requestTitle${i}" id="request${i}" data-i="${i}">${requestContent(c,r,i)}</article>`).join('')}
     </section>`;
 }
@@ -65,7 +63,7 @@ function requestContent(c,r,i) {
   const review=v.review,trail=decisionTrail(lastRecord(c,r));
   const heading=`<div class="request-top">
     <h3 id="requestTitle${i}"><span class="req-index">${String(i+1).padStart(2,'0')}</span>${esc(r.name)}</h3>
-    ${d?badge(d):locked?'<span class="badge waiting">دون قرار</span>':''}</div>
+    ${d?badge(d):locked?'<span class="badge waiting">دون قرار</span>':review?'<span class="badge waiting">بانتظار الاعتماد</span>':badge(null)}</div>
     <div class="request-facts"><span>${r.amount===null?'غير مالي':'المطلوب <strong>'+bd(r.amount)+'</strong>'}</span>
     ${requestInfo(c,r)}</div>`;
   if(locked&&!d)return heading+trail+'<p class="request-error" role="alert"></p>';
@@ -81,7 +79,7 @@ function requestContent(c,r,i) {
        ${result.accepted!=null?`<strong class="awarded">${bd(result.accepted)}</strong>`:''}</div>
       <p class="wrap">سبب قرار القاضي · ${esc(result.reason||'لم يُذكر سبب')}</p>
       ${!review?`<small>${esc(d.judge)} · ${number(stamp(d.at))}</small>${actions}`:
-        `<p class="muted">${d?'سيحل هذا القرار محل القرار السابق لهذا الطلب فقط.':'سيُعتمد هذا الطلب وحده.'}</p>
+        `<p class="muted">${d?'سيحل هذا القرار محل القرار السابق لهذا الطلب فقط.':'راجع القرار ثم اضغط «اعتماد القرار» لحفظه.'}</p>
         <div class="decision-buttons">${button('confirmRequest',d?'اعتماد التعديل':'اعتماد القرار','check',result.mode==='reject'?'btn danger':'btn primary')}
         ${button('editRequest',d?'العودة للتعديل':'تعديل القرار','edit')}
         ${button('discardEdit',d?'تجاهل التعديل':'مسح الاختيار','','link')}</div>`}
@@ -148,7 +146,7 @@ function reviewRequest(b) {
       return;
     }
     v.review=result;
-    redrawRequest(ctx,'[data-action=editRequest]');
+    redrawRequest(ctx,'[data-action=confirmRequest]');
   }catch(err){
     const key=!v.mode?'mode':err.message.includes('سبب')?'reason':'value';
     const field=row.querySelector('[data-request-field="'+key+'"]');
@@ -170,10 +168,9 @@ async function saveRequest(b,revoke){
     merge();
     requestEdits.delete(r.id);
     redrawRequest(ctx);
-    $('#requestSummary').innerHTML=requestTotals(current());
+    refreshFlow(current(),revoke?null:i);
     header();channel?.postMessage('decision');
-    toast(revoke?'أُلغي القرار وعاد الطلب '+(i+1)+' إلى قيد المراجعة.':
-      (old?'تم تعديل القرار على الطلب ':'تم اعتماد القرار التجريبي على الطلب ')+(i+1)+' فقط.');
+    if(revoke)toast('أُلغي القرار. اعتمد قرارًا جديدًا للطلب '+(i+1)+' لمتابعة الحكم.');
   }catch(err){
     // Refresh the conflicting row only. Keep other drafts tied to the revisions the judge reviewed.
     try {
@@ -186,13 +183,14 @@ async function saveRequest(b,revoke){
         local.decisions=local.decisions.filter(x=>x.caseId!==c.id||x.requestId!==r.id);
         local.decisions.push(updated);
         merge();requestEdits.delete(r.id);redrawRequest(ctx);
-        $('#requestSummary').innerHTML=requestTotals(current());header();
+        refreshFlow(current());header();
       }
     }catch{}
     $('#request'+i+' .request-error').textContent=err.message;
   }finally{saving=false;b.disabled=false;}
 }
 const requestActions={
+  nextPending,jumpJudgement,
   jumpRequests:()=>{if(modal.open)modal.close();const panel=$('#requestDesk');panel.focus({preventScroll:true});panel.scrollIntoView({block:'start'});},
   reviewRequest,confirmRequest:b=>saveRequest(b,false),confirmRevoke:b=>saveRequest(b,true),
   reviseRequest:b=>{
@@ -200,17 +198,20 @@ const requestActions={
     if(!d||requestsLocked(ctx.c))return;
     requestEdits.set(ctx.r.id,{mode:d.mode,reason:d.reason||'',value:d.mode==='change'?Judge.money(d.accepted):'',editing:true});
     redrawRequest(ctx,'input:checked');
+    refreshFlow(ctx.c);
   },
   revokeRequest:b=>{
     const ctx=rowContext(b);
     if(!findDecision(ctx.c,ctx.r)||requestsLocked(ctx.c))return;
     requestEdits.set(ctx.r.id,{...blankRequest(),revoking:true});
     redrawRequest(ctx,'[data-action=discardEdit]');
+    refreshFlow(ctx.c);
   },
   discardEdit:b=>{
     const ctx=rowContext(b);
     requestEdits.delete(ctx.r.id);
     redrawRequest(ctx);
+    refreshFlow(ctx.c);
   },
   editRequest:b=>{
     const ctx=rowContext(b);

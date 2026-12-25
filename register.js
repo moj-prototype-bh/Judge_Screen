@@ -36,7 +36,9 @@ async function saveStep(c,changes,description) {
   saving=true;
   try {
     const next={...c.step,...changes,revision:c.step.revision+1,events:[{description,at:new Date().toISOString()},...c.step.events]};
-    const expected=changes.judgement?.stage==='issued'?c.requests.map(r=>[r.id,Judge.revision(lastRecord(c,r))]):[];
+    // Recheck every request, including seeded decisions, in the same transaction as each stage.
+    if(changes.judgement && pending(c))throw Error('اعتمد قرارًا لكل طلب فرعي قبل متابعة الحكم.');
+    const expected=changes.judgement?c.requests.map(r=>[r.id,Judge.revision(lastRecord(c,r))]):[];
     if(!temporary) await storage.change(next,expected);
     local.steps=[...(local.steps||[]).filter(x=>x.id!==c.id),next];
     if(modal.open)modal.close();
