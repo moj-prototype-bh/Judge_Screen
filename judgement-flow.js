@@ -32,14 +32,16 @@ function rulingGuidance(c,g) {
     <strong>إجراءات الحكم غير متاحة بعد</strong><p id="gateReason">${g.text}</p>
     ${button('nextPending','العودة إلى الطلب '+g.label,'right','link')}</div></div>`;
   const ready=edit.stage==='ready';
-  const hint=ready?'المسودة جاهزة للمداولة. راجع المنطوق قبل محاكاة النطق.':
+  const hint=rulingNeedsReview()?'راجع صياغتك مع المنطوق المقترح أدناه قبل المتابعة.':
+    ready?'يمكنك تعديل المنطوق قبل النطق. احفظ أي تعديل ثم أعد تأكيد الجاهزية.':
     c.route==='correction'?'حدّد الحكم الأصلي ثم اختر القرار.':
     !edit.judge?'اختر القاضي المكلّف في هيئة المداولة قبل حفظ المسودة.':
-    edit.stage==='draft'?'راجع المسودة واحفظ أي تعديل قبل المتابعة.':'اختر نوع القرار، ثم اكتب المنطوق أو أنشئه من القالب.';
+    edit.stage==='draft'?'راجع المسودة واحفظ أي تعديل قبل المتابعة.':'اختر نوع القرار، ثم راجع المنطوق واحفظ المسودة.';
   return `<div class="step-message available">${icon('approved')}<div><strong>تم اعتماد جميع الطلبات</strong><p>${hint}</p></div></div>`;
 }
 function refreshFlow(c,justSaved) {
   const g=judgementGate(c);
+  syncRuling(c,g);
   $('#requestSummary').innerHTML=requestProgress(c,g)+requestTotals(c);
   $('#rulingGuide').innerHTML=rulingGuidance(c,g);
   const panel=$('#rulingPanel');
@@ -51,11 +53,11 @@ function refreshFlow(c,justSaved) {
   actionReason.hidden=!g.blocked||edit.stage==='issued';
   actionReason.textContent=g.editing>=0?'أكمل تعديل الطلب '+g.label+' أو تراجع عنه أولًا.':
     `بقي ${g.left} من ${g.total} دون قرار معتمد.`;
-  syncDraftActions();
   for(const el of document.querySelectorAll('.writer-actions button, [data-action=generate], [data-action=original]')){
     if(g.blocked)el.setAttribute('aria-describedby','gateReason');
     else el.removeAttribute('aria-describedby');
   }
+  syncDraftActions();
   document.querySelector('.next-action')?.remove();
   if(justSaved!=null && g.next!==justSaved && !g.closed && edit.stage!=='issued'){
     const row=$('#request'+justSaved);

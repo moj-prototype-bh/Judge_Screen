@@ -54,11 +54,11 @@ function showJudgement(c) {
       </div>
       ${nonFinal()?`<div class="criteria editorline"><label>تاريخ الجلسة الجديدة<input type="date" data-field="next" value="${esc(edit.next)}" ${disabled}></label>
       <label>وقت الجلسة<input type="time" data-field="time" value="${esc(edit.time)}" ${disabled}></label></div>`:''}
-      <div class="row draft-header"><h3>منطوق ${noun}</h3>${locked?'':button('generate',edit.text?'إعادة إنشاء النص':'إنشاء مسودة '+noun,'edit','link')}</div>
-      <textarea id="rulingText" data-field="text" aria-label="منطوق ${noun}" placeholder="أدخل نص المنطوق أو استخدم القالب المحدد…" maxlength="12000" rows="6" ${locked?'readonly':''}>${esc(edit.text)}</textarea>
+      ${rulingEditor(noun)}
       <div id="editorError" role="alert"></div>
       <p id="actionReason" hidden></p>
       <div class="writer-actions">${locked?'':button('draftSave','حفظ المسودة','file','btn primary')}
+      ${edit.stage==='ready'?button('draftSave','حفظ التعديل','file','btn primary','hidden'):''}
       ${!cass && edit.stage==='draft'?button('ready','الحكم جاهز للمداولة','approved'):''}
       ${(edit.stage==='ready'||cass && edit.stage==='draft')?button('pronounce','محاكاة النطق ب'+noun,'gavel','btn primary'):''}
       ${edit.stage==='issued'?`<span class="positive">نطق تجريبي · ${number(stamp(edit.issuedAt))} · لم تُرسل إعلانات</span>`:''}</div>
@@ -87,6 +87,7 @@ function validateEditor() {
     else nextPending();
     return false;
   }
+  if(rulingNeedsReview())return editorError('راجع المنطوق واختر النص الذي تريد حفظه.');
   if(!edit.judge||!edit.members.includes(edit.judge)){
     editorError('اختر القاضي المكلّف ضمن هيئة المداولة.');
     $('[data-field=judge]').focus();
@@ -101,27 +102,46 @@ function validateEditor() {
 }
 function syncDraftActions(){
   const next=$('.writer-actions [data-action=ready], .writer-actions [data-action=pronounce]');
-  if(!next || !canEdit())return;
-  next.disabled=dirty;
-  if(dirty && !judgementGate(current()).blocked){
-    $('#actionReason').textContent='احفظ تغييرات المسودة قبل المتابعة.';
-    $('#actionReason').hidden=false;
-    next.setAttribute('aria-describedby','actionReason');
+  const save=$('.writer-actions [data-action=draftSave]');
+  if(!save)return;
+  const review=rulingNeedsReview(),blocked=judgementGate(current()).blocked;
+  if(edit.stage==='ready')save.hidden=!(dirty||review);
+  save.disabled=review;
+  if(next)next.disabled=dirty||review;
+  if(blocked)return;
+  const message=review?'اختر الصياغة بعد المراجعة للمتابعة.':
+    dirty&&next?(edit.stage==='ready'?'احفظ المنطوق المعدّل ثم أعد تأكيد الجاهزية للمداولة.':'احفظ تغييرات المسودة قبل المتابعة.'):'';
+  $('#actionReason').textContent=message;
+  $('#actionReason').hidden=!message;
+  for(const button of [save,next].filter(Boolean)){
+    if(button.disabled)button.setAttribute('aria-describedby','actionReason');
+    else button.removeAttribute('aria-describedby');
   }
 }
 function updateEditor(e) {
   const el=e.target,key=el.dataset.field;
-  if(ui.area!=='judgement'||modal.open||!el.closest('.ruling-fields')||!canWrite())return;
+  if(ui.area!=='judgement'||modal.open||!el.closest('.ruling-fields')||el.matches(':disabled'))return;
+  if(key==='text' && edit.stage!=='issued'){
+    edit.text=el.value;dirty=true;
+    $('#editorError').textContent='';
+    updateRulingNote();syncDraftActions();
+    return;
+  }
+  if(!canWrite())return;
   $('#editorError').textContent='';
   if(el.name==='ruling') {
-    if(edit.text && edit.mode!==el.value&&!window.confirm('سيؤدي تغيير القرار إلى مسح نص المسودة في المحرر. هل تريد المتابعة؟'))return main();
-    Object.assign(edit,{mode:el.value,type:el.value,template:el.value==='C'?'base':edit.template||'base',text:'',next:'',time:''});
+    Object.assign(edit,{mode:el.value,type:el.value,template:el.value==='C'?'base':edit.template||'base',next:'',time:''});
     dirty=true;main();
     $('input[name=ruling]:checked').focus({preventScroll:true});
   } else if(el.name==='member') {
     edit.members=[...document.querySelectorAll('.member input:checked')].map(x=>x.value);dirty=true;
   } else if(key) {
     edit[key]=el.value;dirty=true;
+    if(['template','next','time'].includes(key)){
+      const c=current(),gate=judgementGate(c);
+      syncRuling(c,gate);
+      $('#rulingGuide').innerHTML=rulingGuidance(c,gate);
+    }
     if(key==='judge'){edit.members=[...new Set([...edit.members,el.value].filter(Boolean))];main();}
   }
   syncDraftActions();
@@ -135,7 +155,7 @@ function nextPhase(stage) {
   const c=current(),final=issue&&!nonFinal();
   const policy=final?'بعد النطق النهائي لن تتمكن من تعديل قرارات الطلبات أو إلغائها.':
     issue?'هذا حكم غير نهائي. تبقى قرارات الطلبات قابلة للتعديل والإلغاء.':
-    'ستُقفل مسودة الحكم للمداولة. يمكنك تعديل قرارات الطلبات أو إلغاؤها حتى النطق النهائي.';
+    'يمكنك تعديل المنطوق وقرارات الطلبات قبل النطق النهائي. إذا تغيّر المنطوق، احفظه وأعد تأكيد الجاهزية.';
   show(issue?'تأكيد محاكاة النطق':'تأكيد الجاهزية للمداولة',
     `<p>${number(current().number)} · ${esc(editorLabel())}</p><p class="wrap">${esc(edit.text)}</p>
     <p class="note">${policy}</p>
@@ -147,12 +167,13 @@ async function persistJudgement(stage) {
   const c=current(),saved=c.step.judgement;
   if(!validateEditor())return;
   const phase=saved?.stage||'new';
-  const allowed=stage==='draft'?['draft','new'].includes(phase):stage==='ready'?phase==='draft' && c.route!=='cassation':
+  const allowed=stage==='draft'?(['draft','new'].includes(phase)||phase==='ready'&&dirty):stage==='ready'?phase==='draft' && c.route!=='cassation':
     stage==='issued'&&phase===(c.route==='cassation'?'draft':'ready');
   if(!allowed || stage!=='draft' && dirty) throw Error('تغيّرت مرحلة الحكم. راجع المسودة المحفوظة.');
   const at=new Date().toISOString();
   const final=stage==='issued'&&!nonFinal();
   const judgement={...structuredClone(edit),requestDrafts:final?[]:requestSnapshots(c),stage,[{draft:'savedAt',ready:'readyAt',issued:'issuedAt'}[stage]]:at};
+  if(stage==='draft')delete judgement.readyAt;
   const changes={judgement};
   if(stage==='issued'&&nonFinal())Object.assign(changes,{ongoing:'N',previous:c.hearings[0]?.day,reason:'حكم غير نهائي',hearing:{day:edit.next,time:edit.time,kind:'جلسة '+c.session,place:c.room}});
   await saveStep(c,changes,phases[stage]);
@@ -172,15 +193,9 @@ const judgementActions={
     if(!original)return error('اختر حكمًا واحدًا.');
     edit.original=original;dirty=true;modal.close();main();
   },
-  generate:()=>{
-    if(!canWrite())return;
-    if(!edit.template||!edit.type)return editorError('اختر القرار والقالب أولًا.');
-    if(current().route==='correction'&&!edit.original)return editorError('اختر الحكم الأصلي أولًا.');
-    if(edit.text&&!window.confirm('إعادة إنشاء النص ستستبدل النص الموجود في المحرّر. هل تريد المتابعة؟'))return;
-    const c=current();
-    edit.text=(edit.template==='base'?'مسودة تجريبية في القضية رقم '+c.number+'\n'+c.title+'\n\n':'')+editorLabel()+(edit.original?' · الحكم الأصلي '+edit.original:'')+(nonFinal()&&edit.next?'\nالجلسة الجديدة '+dateText(edit.next):'');
-    dirty=true;main();$('#rulingText').focus();
-  },
+  generate:()=>acceptWording(true),
+  useProposal:()=>acceptWording(true),
+  keepWording:()=>acceptWording(false),
   draftSave:()=>persistJudgement('draft'),ready:()=>nextPhase('ready'),pronounce:()=>nextPhase('issued'),
   advance:b=>persistJudgement(b.dataset.stage)
 };

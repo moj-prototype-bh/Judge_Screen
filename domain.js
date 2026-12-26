@@ -95,6 +95,36 @@ const Judge = (() => {
     const {history=[],...last}=previous||{};
     return {...next,revision:revision(previous)+1,history:previous?[last,...history]:[]};
   }
-  return {judge,modes,parse,money,total,digits,registered,decision,finalRuling,revision,revise};
+  // Use only confirmed decisions, in filing order. No inferred reasons or amounts.
+  function ruling(c,records,{brief=false,heading='',hearing=''}={}) {
+    const byId=new Map(records.filter(d=>d && d.caseId===c.id && !d.cancelled).map(d=>[d.requestId,d]));
+    const lines=[],awards=[];
+    if(!c.requests.length)return '';
+    for(const [i,r] of c.requests.entries()){
+      const d=byId.get(r.id);
+      if(!d || !(r.amount===null?['yes','reject']:['full','change','reject']).includes(d.mode))return '';
+      const label=`الطلب رقم ${String(i+1).padStart(2,'0')} «${r.name}»`;
+      let outcome;
+      if(d.mode==='reject')outcome=`برفض ${label}`;
+      else if(d.mode==='yes')outcome=`بقبول ${label}`;
+      else {
+        if(!Number.isSafeInteger(d.accepted)||d.accepted<=0)return '';
+        const amount=money(d.accepted)+' د.ب';
+        outcome=`بقبول ${label} `+(d.mode==='change'?`بمبلغ معدّل قدره ${amount}`:`بكامل المبلغ المطلوب وقدره ${amount}`);
+        awards.push(d);
+      }
+      const reason=d.reason?.trim();
+      lines.push(outcome+'.'+(reason?(brief?' ':'\n')+'وسبب القرار «'+reason+'».':''));
+    }
+    const opening=heading||'حكمت المحكمة';
+    const intro=`${opening} في الدعوى رقم ${c.number}`+(brief?'':` بشأن «${c.title}»`)+' بما يأتي';
+    const parts=[intro,...lines];
+    if(c.requests.some(r=>r.amount!==null)){
+      parts.push(`إجمالي المبالغ المحكوم بها ${money(total(awards,'accepted'))} د.ب.`);
+    }
+    if(hearing)parts.push(hearing);
+    return parts.join(brief?'\n':'\n\n').replace(/\r\n?/g,'\n');
+  }
+  return {judge,modes,parse,money,total,digits,registered,decision,finalRuling,revision,revise,ruling};
 })();
 if(typeof module!=='undefined') module.exports=Judge;
