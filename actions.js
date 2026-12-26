@@ -112,7 +112,6 @@ const actions={
     button('waiting','مراجعة ('+pending(c)+')','list','btn',`data-id="${esc(c.id)}"`))).join('')||empty('تم البت في جميع الطلبات'),'',true),
   waiting:b=>{openCase(b.dataset.id);ui.filter='waiting';main();},
   open:b=>openCase(b.dataset.id,b.dataset.tab,b.dataset.i),
-  nav:b=>{ui.area=b.dataset.key;render();},
   tab:b=>{ui.tab=b.dataset.key;main();$('.tabs [aria-current]').focus({preventScroll:true});},
   prev:()=>{ui.page--;resultList();},next:()=>{ui.page++;resultList();},
   clear:()=>{resetFilters();registry();if(modal.open&&!$('#drawer')) modal.close();},
@@ -142,7 +141,7 @@ document.addEventListener('click',async event=>{
   const b=event.target.closest('button[data-action]');
   if(!b||b.matches(':disabled')||saving) return;
   try {
-    if(ui.area==='judgement' && ['nav','open','home','caseFile','requestsFile','notifications','waiting'].includes(b.dataset.action) && !canLeaveEditor()) return;
+    if(ui.area==='judgement' && ['open','home','caseFile','requestsFile','notifications','waiting'].includes(b.dataset.action) && !canLeaveEditor()) return;
     await actions[b.dataset.action](b);
   }
   catch(err) {if(modal.open) error(err.message);else toast(err.message);}

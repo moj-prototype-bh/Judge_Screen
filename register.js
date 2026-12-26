@@ -76,11 +76,13 @@ function showRegister() {
   const unique=fn=>Array.from(new Set(inBook().map(fn).filter(Boolean))).map(x=>[x,x]);
   const day=(key,label)=>`<label>${label}<input type="date" name="${key}" value="${v[key]}"></label>`;
   $('#main').innerHTML=`<section class="panel finder">
-    <div class="desk-heading"><div><h1>سجل دعاوى القاضي</h1>
+    <div class="desk-heading">
+      <h1>سجل دعاوى القاضي</h1>
+      <img class="desk-art" src="courtroom.svg" width="430" height="184" alt="">
       <div class="queues">${Object.entries(queueNames).map(([key,title])=>button('queue',title+' <span class="count">'+cases.filter(c=>c.meta[key]).length+'</span>',key==='memo'?'file':key==='extend'?'clock':'approved','link',`data-key="${key}"`)).join('')}</div>
-    </div></div>
+    </div>
     <nav class="books" aria-label="سجلات القاضي">${Object.entries(books).map(([key,title])=>button('book',title+' <span class="count">'+cases.filter(c=>c.book===key).length+'</span>',key==='incoming'?'inbox':'folder','tab',`data-key="${key}" ${registryState.book===key?'aria-current="page"':''}`)).join('')}</nav>
-    <form id="finder" role="search">
+    <form id="finder" role="search" aria-label="البحث في الدعاوى">
       <div class="criteria">
         <label>رقم القضية أو موضوعها<input name="q" type="search" value="${esc(v.q)}" placeholder="01/2026/01842/5" autocomplete="off"></label>
         ${pick('room','المحكمة والدائرة',unique(c=>[c.court,c.room].filter(Boolean).join(' – ')))}

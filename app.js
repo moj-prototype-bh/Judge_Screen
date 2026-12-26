@@ -68,12 +68,11 @@ async function start() {
   }
 }
 function header() {
-  const navigation=[['search','سجل الدعاوى','folder'],['sessions','جدول الجلسات','calendar'],['history','سجل القرارات','gavel']];
   $('#top').innerHTML=`<div class="top-inner">
     <div class="brand"><img src="scales.svg" width="48" height="48" alt="">
       <div><strong>شاشة القاضي المدني</strong><span>وزارة العدل والشؤون الإسلامية والأوقاف</span></div>
     </div>
-    <nav aria-label="القائمة الرئيسية">${navigation.map(([key,text,sym])=>button('nav',text,sym,'nav-link',`data-key="${key}" ${(ui.area===key || key==='search' && ['cases','judgement'].includes(ui.area))?'aria-current="page"':''}`)).join('')}</nav>
+    <nav aria-label="القائمة الرئيسية">${button('home','سجل الدعاوى','folder','nav-link',ui.area==='search'?'aria-current="page"':'')}</nav>
     <div class="profile">
       <span class="demo">نموذج تجريبي</span>
       ${smallButton('notifications','الطلبات التي تنتظر قرارًا','bell',pendingCount()?'data-unread="true"':'')}
@@ -137,11 +136,6 @@ function main() {
   const c=current();
   if(ui.area==='search') return showRegister();
   if(ui.area==='judgement') return showJudgement(c);
-  if(ui.area!=='cases') {
-    document.title=(ui.area==='sessions'?'جدول الجلسات':'سجل القرارات')+' | شاشة القاضي المدني';
-    $('#main').innerHTML=agenda();
-    return;
-  }
   document.title='ملف الدعوى | '+c.number;
   const tabs=[['details','بيانات الدعوى','file'],['people','الأطراف','users'],['requests','الطلبات الفرعية','list',c.requests.length],
     ['documents','المرفقات','clip',c.documents.length],['sessions','الجلسات','calendar'],['history','القرارات','gavel']];
@@ -236,18 +230,4 @@ function judgementRow(c) {
   const j=c.step.judgement;
   return j?item('gavel',number(c.number)+' · '+optionsByRoute[c.route][j.mode],phases[j.stage]+' · '+number(stamp(judgementDate(j))),
     button('work','عرض الحكم','eye','btn',`data-id="${esc(c.id)}"`)):'';
-}
-function agenda() {
-  const sessions=ui.area==='sessions';
-  const events=sessions?cases.flatMap(c=>c.hearings.map(h=>({c,h}))).sort((a,b)=>(a.h.day+a.h.time).localeCompare(b.h.day+b.h.time)):
-    [...decisions.map(d=>({d,c:cases.find(c=>c.id===d.caseId),at:d.at})),
-     ...cases.filter(c=>c.step.judgement).map(c=>({c,at:judgementDate(c.step.judgement)}))].sort((a,b)=>b.at.localeCompare(a.at));
-  return `<section class="panel content"><div class="section-top"><h1>${sessions?'جدول الجلسات':'سجل القرارات'}</h1>${smallButton('print','طباعة','print')}</div>
-    <div class="detail">${events.map(({c,h,d})=>{
-      if(!d&&!h)return judgementRow(c);
-      const r=d&&c.requests.find(x=>x.id===d.requestId);
-      return item(h?'calendar':'gavel',number(c.number)+' · '+esc(h?c.title:r.name)+(d?' '+badge(d):''),
-        h?dateTag(h.day)+' · '+number(h.time)+' · '+esc(h.place):number(stamp(d.at))+' · '+Judge.modes[d.mode]+(d.accepted?' · '+bd(d.accepted):''),
-        button('open',h?'فتح الجلسة':'عرض القرار','eye','btn',`data-id="${esc(c.id)}" data-tab="${h?'sessions':'history'}" ${d?'data-i="'+c.requests.indexOf(r)+'"':''}`));
-    }).join('')||empty('لا توجد بيانات')}</div></section>`;
 }
