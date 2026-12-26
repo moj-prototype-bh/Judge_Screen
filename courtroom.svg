@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 184" fill="none" stroke="#879fb9" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">
+ <title>قاعة محكمة بحرينية</title>
+ <defs>
+  <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e7eff7"/></linearGradient>
+  <linearGradient id="stone"><stop stop-color="#c7d7e7"/><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#c6d7e7"/></linearGradient>
+  <linearGradient id="seat" x2="0" y2="1"><stop stop-color="#acbfd4"/><stop offset="1" stop-color="#7795b4"/></linearGradient>
+  <linearGradient id="oak" x2="0" y2="1"><stop stop-color="#c2d3e5"/><stop offset="1" stop-color="#e3edf6"/></linearGradient>
+  <linearGradient id="silk"><stop stop-color="#b75b59"/><stop offset=".56" stop-color="#d78d85"/><stop offset="1" stop-color="#bb625e"/></linearGradient>
+  <linearGradient id="fade"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff"/><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <mask id="edges"><rect width="430" height="184" fill="url(#fade)" stroke="none"/></mask>
+  <pattern id="screen" width="12" height="12" patternUnits="userSpaceOnUse">
+   <path d="M0 0l12 12M0 12 12 0M0 6h12M6 0v12" stroke="#bdd0e1" stroke-width=".7"/>
+   <path d="M3 3h6v6H3z" fill="#f7fafc" stroke="#b6c9df" stroke-width=".6"/>
+  </pattern>
+  <g id="column">
+   <path d="M-11 0h22v4H8v4H6l1 110h3v6h2v4h-24v-4h2v-6h3L-6 8h-2V4h-3z" fill="url(#stone)"/>
+   <path d="M-9 4H9M-7 8H7M-6 11H6M-3 14v100M1 14v100M4 14v100M-7 115H7M-9 118H9M-10 124h20" stroke-width=".8"/>
+   <path d="M-9 2H9M-9 121H9" stroke="#c7a066"/>
+  </g>
+  <g id="seatback">
+   <path d="M-19 0v-28q0-6 5-7 14-4 28 0 5 1 5 7V0" fill="url(#seat)" stroke="#728da9" stroke-width="1.6"/>
+   <path d="M-15-1v-26q0-4 4-5 11-3 22 0 4 1 4 5V0" stroke="#ebf2fa"/>
+   <path d="M-17-23v-5q0-4 4-6 13-4 26 0 4 2 4 6v5" stroke="#bc975c"/>
+   <path d="M-10-26h20m-20 5h20m-20 5h20" stroke="#829fb9" stroke-width=".9"/>
+  </g>
+  <g id="side">
+   <path d="M0 0l92 18v122L0 172" fill="url(#wall)" stroke="#c6d6e6"/>
+   <path d="M0 7l92 16M0 11l92 16M0 107l92-6M0 114l92-8M0 146l92-15M0 150l92-15" stroke="#bccfe2"/>
+   <path d="M17 99V44Q17 30 40 18Q63 33 63 49V96z" fill="#fff" stroke="#c0d1e3"/>
+   <path d="M22 97V46Q22 33 40 23Q58 36 58 49V95Z" fill="#eef5fb" stroke="#bed0e2"/>
+   <path d="M40 24v72M22 51l36 2M22 73h36M14 100l52-3M15 103l50-3" stroke="#b1c7dd"/>
+   <path d="M105 104V52q0-12 13-20 13 8 13 20v52z" fill="url(#screen)" stroke="#a3b9cf"/>
+   <path d="M101 104V51q0-14 17-24 17 10 17 24v53" stroke="#a9bdd2"/>
+   <use href="#column" x="84" y="16"/>
+   <use href="#column" x="145" y="16"/>
+  </g>
+  <g id="mic" stroke="#6e89a7" stroke-width="1.6">
+   <path d="M-6 0H6M0 0v-7l7-8"/><path d="M5-13l4-4" stroke-width="3"/>
+  </g>
+  <g id="panel">
+   <rect width="45" height="25" rx="1" fill="#e3edf6"/>
+   <path d="M3 3h39v19H3z" stroke="#b4c8dc"/>
+  </g>
+  <g id="bench">
+   <path d="M0 0h101l20 10H-14Z" fill="#f5f8fc"/>
+   <path d="M-14 10h135v31H-14z" fill="url(#oak)"/>
+   <path d="M-14 13h135m-133 4h129v18H-12zM106 17v18M-8 21H102" stroke="#a2b7ce"/>
+   <path d="M-15 9h137" stroke="#bf9b5b" stroke-width="1.4"/>
+  </g>
+  <g id="gallery">
+   <use href="#bench" transform="translate(42 137) scale(.91 .76)"/>
+   <use href="#bench" transform="translate(14 159) scale(1.19 1)"/>
+  </g>
+ </defs>
+ <g mask="url(#edges)" opacity=".94">
+  <path d="M0 1H430V183H0Z" fill="url(#wall)" stroke="none"/>
+  <path d="M91 18h248v121H91z" fill="#f3f7fb" stroke="#b4c7dc"/>
+  <path d="M215 3Q149 15 149 69v65h132V69Q281 15 215 3Z" fill="#fff" stroke="#b4c9df"/>
+  <path d="M215 10q-58 14-58 59v52h116V69q0-45-58-59Z" fill="#e3edf6"/>
+  <path d="M161 90V68q0-40 54-54 54 14 54 54v22" stroke="#caa86d" stroke-width="1.5"/>
+  <path d="M0 0l86 13h87M257 13h87l86-13M85 17h85m90 0h85M101 21h62m104 0h62" stroke="#c4d5e6"/>
+  <use href="#side"/><use href="#side" transform="translate(430) scale(-1 1)"/>
+  <g stroke="#acbfd2" fill="#d6e3ef" stroke-width="1">
+   <path d="M370 92h21l-1-9-4-20-5-10 1 18-5 16-3-15-2-7zM392 92l5-35q9 10 10 35z"/>
+   <path d="M381 69l17 2m-18 6 17 1m-19 7h18" stroke="#f1f6fa"/>
+  </g>
+  <g stroke="#b68a42" stroke-width="1.8">
+   <circle cx="215" cy="45" r="23" fill="#fffdf8" stroke="#d6b57d"/>
+   <circle cx="215" cy="45" r="20.5" stroke-width=".8"/>
+   <path d="M215 32v25m-6 1h12m-9-3h6m-16-16 13-3 13 3m-26 0-5 11h10zm26 0-5 11h10z" stroke-width="1.45"/>
+   <path d="M197 50q5 7 10 0m16 0q5 7 10 0" fill="#d5b574" stroke-width="1"/>
+   <circle cx="215" cy="32" r="1" fill="#bc985c"/>
+  </g>
+  <path d="M-4 184l86-47h266l86 47" fill="#f5f9fd" stroke="#bfd0e2"/>
+  <path d="M58 155h314M20 174h390M172 184l18-48m68 48-18-48" stroke="#d1deec"/>
+  <path d="M80 135h270l8 5H72zm-8 5h286v5H72zm20 5h246l12 7H80zm-12 7h270v4H80z" fill="#edf4fa"/>
+  <use href="#seatback" transform="translate(215 111) scale(1.12 1.06)"/>
+  <use href="#seatback" transform="translate(162 112) scale(.83)"/>
+  <use href="#seatback" transform="translate(268 112) scale(.83)"/>
+  <path d="M106 104h218v36H106z" fill="url(#oak)"/>
+  <path d="M102 103h226v5H102zM104 136h222v5H104z" fill="#d4e0ed"/>
+  <path d="M103 106h224m-222 32h220" stroke="#b68d51" stroke-width="1.6"/>
+  <use href="#panel" x="112" y="110"/><use href="#panel" x="161" y="110"/>
+  <use href="#panel" x="224" y="110"/><use href="#panel" x="273" y="110"/>
+  <path d="M186 103h58v38h-58z" fill="#a1b8cf"/>
+  <path d="M189 106h52v31h-52z" fill="#d9e6f2" stroke="#b68d51"/>
+  <path d="M215 110l4 5h7v7l4 3-6 2-3 6-6-2-6 2-3-6-6-2 4-3v-7h7z" stroke="#c3a267" fill="white"/>
+  <path d="M209 116h12v6q0 6-6 8-6-2-6-8z" stroke="#b69665" fill="#c78078"/>
+  <path d="M210 117h10v2l-1-1-1 1-1-1-1 1-1-1-1 1-1-1-1 1-1-1-1 1z" fill="#fff" stroke="none"/>
+  <use href="#mic" x="194" y="103"/><use href="#mic" x="138" y="103"/><use href="#mic" transform="translate(292 103) scale(-1 1)"/>
+  <path d="M205 101h21v2h-21zm-52 0h19v2h-19zm105-1h20v3h-20z" fill="#fff" stroke="#aabfd3"/>
+  <g>
+   <path d="M102 139V34" stroke="#bc9559" stroke-width="2.3"/>
+   <circle cx="102" cy="33" r="2.5" fill="#e0c083" stroke="#b99354"/>
+   <path d="M102 39q16-7 37 2v27q-16-9-37-3Z" fill="white" stroke="#b5c3d2"/>
+   <path d="M113 36.7q11-1.2 26 4.3v27q-12-6.2-26-5.2l6-3.2-6-2 6-3.2-6-2 6-3.2-6-2 6-3.2-6-2 6-3.1Z" fill="url(#silk)" stroke="none"/>
+   <path d="M99 131h6l2 5h3v3H94v-3h3z" fill="#dcc399" stroke="#af9467"/>
+  </g>
+  <use href="#gallery"/><use href="#gallery" transform="translate(430) scale(-1 1)"/>
+  <path d="M0 183h430" stroke="#a4b9d1"/>
+ </g>
+</svg>

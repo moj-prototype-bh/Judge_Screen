@@ -95,6 +95,20 @@ const Judge = (() => {
     const {history=[],...last}=previous||{};
     return {...next,revision:revision(previous)+1,history:previous?[last,...history]:[]};
   }
+  function civilOutcome(c,records) {
+    if(c.route!=='civil'||!c.requests.length)return '';
+    const byId=new Map(records.filter(d=>d&&d.caseId===c.id).map(d=>[d.requestId,d]));
+    let rejected=0,adjusted=false;
+    for(const r of c.requests){
+      const d=byId.get(r.id);
+      if(!d||d.cancelled)return '';
+      if(d.mode==='reject')rejected++;
+      else if(d.mode==='change')adjusted=true;
+      else if(d.mode!==(r.amount===null?'yes':'full'))return '';
+    }
+    if(rejected===c.requests.length)return 'R';
+    return rejected||adjusted?'P':'A';
+  }
   // Use only confirmed decisions, in filing order. No inferred reasons or amounts.
   function ruling(c,records,{brief=false,heading='',hearing=''}={}) {
     const byId=new Map(records.filter(d=>d && d.caseId===c.id && !d.cancelled).map(d=>[d.requestId,d]));
@@ -125,6 +139,6 @@ const Judge = (() => {
     if(hearing)parts.push(hearing);
     return parts.join(brief?'\n':'\n\n').replace(/\r\n?/g,'\n');
   }
-  return {judge,modes,parse,money,total,digits,registered,decision,finalRuling,revision,revise,ruling};
+  return {judge,modes,parse,money,total,digits,registered,decision,finalRuling,revision,revise,ruling,civilOutcome};
 })();
 if(typeof module!=='undefined') module.exports=Judge;

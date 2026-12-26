@@ -42,6 +42,20 @@
 .ruling-fields:disabled .btn,.writer-actions .btn:disabled{background:#e7edf4;border-color:var(--border)}
 .ruling-fields:disabled .link:hover{text-decoration:none}
 .draft-header label{cursor:text}
+.writing .civil-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0;gap:8px}
+.writing .civil-modes label{min-height:46px;padding:8px 4px}
+.writing .civil-modes label:has(:checked){background:#e8f2ff;color:#153f74}
+.writing .civil-modes label:has(:checked)::before{content:'✓';font:bold 15px Arial}
+#modeHint{margin-top:9px;font-size:12px;color:var(--muted);line-height:1.9}
+#modeHint span{display:flex;gap:6px;align-items:flex-start}
+#modeHint .icon{width:16px;height:16px;margin-top:3px}
+#modeHint.automatic .icon{color:var(--green)}
+#modeHint .link{min-height:36px;text-align:start}
+#modeHint.manual{color:#71501d}
+@media screen and (max-width:600px),screen and (min-width:951px) and (max-width:1080px){
+ .writing .civil-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modeHint .link{min-height:44px}
+}
 .ruling-note{font-size:12.5px;color:var(--blue);line-height:1.8;margin-bottom:10px}
 .writing:not(.is-blocked) #rulingText{height:clamp(260px,41vh,430px);min-height:210px;line-height:2;padding:14px 16px;font-size:15px;border-color:#afc3da;scroll-margin-block:14px}
 .ruling-review{padding:14px;background:#fff8e9;color:#634513;border:1px solid #f1dbac;margin-top:14px;border-radius:9px;font-size:12.5px}
@@ -81,10 +95,11 @@
  .judgement-tools .btn{padding-inline:6px}
  .judgement-tools .square{border:0;background:none;width:28px}
  .judgement-tools .link .icon{width:15px}
- .judge-header{position:relative;display:block}
+ .judge-header{position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(92px,28vw,155px);align-items:start;gap:8px}
+ .courtroom-art{width:100%;height:auto;margin:32px 0 0;align-self:center}
  .judge-header .metadata{max-width:100%;gap:3px 10px}
  .judge-header .metadata span:first-child{width:auto}
- .judge-header .reference{padding-inline-end:85px}
+ .judge-header .reference{padding-inline-end:0}
  .judge-header>.badge{position:absolute;inset-inline-end:12px;top:12px;font-size:10px;padding-inline:7px}
  .judge-header .reference .icon{display:none}
  .judge-header h1{margin:7px 0 5px;font-size:16px}
@@ -122,7 +137,7 @@
  .judgement-tools .link .icon{display:none}
  .judgement-tools .btn,.judgement-tools .link{font-size:10.5px}
  .judge-header .reference{padding-inline-end:0}
- .judge-header>.badge{position:static;margin-top:6px}
+ .judge-header>.badge{font-size:9px}
  .inline-request .request-modes label{font-size:11.5px}
  .inline-request .request-modes .icon{display:none}
  .request-totals strong{font-size:11.5px}

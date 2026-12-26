@@ -1,6 +1,6 @@
 'use strict';
 const optionsByRoute={
-  civil:{A:'قبول',R:'رفض',N:'حكم غير نهائي'},
+  civil:{A:'قبول',P:'قبول جزئي',R:'رفض',N:'حكم غير نهائي'},
   correction:{C:'تصحيح الخطأ المادي',R:'رفض'},
   cassation:{R:'عدم قبول الطعن',A:'قبول الطلب المستعجل',N:'رفض الطلب المستعجل'}
 };
@@ -14,6 +14,8 @@ function startEditor(b){
   ui.selected=b.dataset.id||ui.selected;
   const c=current();
   edit=structuredClone(c.step.judgement||{stage:'new',mode:'',text:'',original:'',judge:c.assigned,template:'',next:'',time:'',members:[c.assigned].filter(Boolean)});
+  // A saved choice from an earlier release was made by the judge.
+  if(c.route==='civil' && edit.mode && !edit.modeSource)edit.modeSource='manual';
   loadRequestEdits(c);
   dirty=false;ui.area='judgement';render();window.scrollTo(0,0);
 }
@@ -21,6 +23,7 @@ const editorNames=()=>Object.keys(optionsByRoute[current().route]);
 const nonFinal=()=>current().route==='civil' && edit.mode==='N';
 const canEdit=()=>['new','draft'].includes(edit.stage);
 const canWrite=()=>canEdit()&&!judgementGate(current()).blocked;
+const canChooseMode=()=>canEdit()||current().route==='civil'&&edit.stage==='ready';
 const editorLabel=()=>optionsByRoute[current().route][edit.mode]||'';
 function showJudgement(c) {
   const corr=c.route==='correction',cass=c.route==='cassation',locked=!canEdit(),disabled=locked?'disabled':'';
@@ -36,6 +39,7 @@ function showJudgement(c) {
     <h1>${esc(c.title)}</h1><div class="metadata"><span>${icon('court')}${esc(c.court||'لم تُحدّد المحكمة')}</span>
     <span>${icon('calendar')}${c.hearings[0]?dateTag(c.hearings[0].day):'لم تُحدّد جلسة'}</span>
     ${c.reference?`<span>المرجع ${number(c.reference)}</span>`:''}</div></div>
+    <img class="courtroom-art" src="courtroom.svg" width="430" height="184" alt="">
     <span class="badge ${locked?'accepted':'waiting'}">${phases[edit.stage]}</span></section>
     <div class="judge-layout">
     ${requestDesk(c)}
@@ -47,13 +51,14 @@ function showJudgement(c) {
       ${corr?`<div class="original"><div class="row"><strong>الحكم الأصلي</strong>${!locked?button('original','اختيار الحكم','list'):''}</div>
         <p>${previous?number(previous[0])+' · '+dateTag(previous[1])+' · '+esc(previous[2]):'حدّد حكمًا واحدًا من أحكام القضية قبل حفظ التصحيح.'}</p>
         ${previous?`<p class="wrap">${esc(previous[3])}</p>`:''}</div>`:''}
-      <fieldset class="modes" ${disabled}><legend>نوع القرار في القضية${corr&&edit.mode==='C'?' · 1285':''}</legend>
+      <fieldset class="modes ${c.route==='civil'?'civil-modes':''}" ${canChooseMode()?'':'disabled'}><legend>نوع القرار في القضية${corr&&edit.mode==='C'?' · 1285':''}</legend>
       ${editorNames().map(key=>`<label><input type="radio" name="ruling" value="${key}" ${edit.mode===key?'checked':''}>${optionsByRoute[c.route][key]}</label>`).join('')}</fieldset>
+      ${c.route==='civil'?'<div id="modeHint" role="status" hidden></div>':''}
       <div class="criteria editorline template-line">
         <label>قالب مسودة ${noun}<select data-field="template" ${disabled}>${choices([['','اختر القالب'],['base',corr&&edit.mode==='C'?'تصحيح الخطأ المادي · 641':'قالب '+noun+' التجريبي'],['brief','قالب مختصر · تجريبي']],edit.template)}</select></label>
       </div>
-      ${nonFinal()?`<div class="criteria editorline"><label>تاريخ الجلسة الجديدة<input type="date" data-field="next" value="${esc(edit.next)}" ${disabled}></label>
-      <label>وقت الجلسة<input type="time" data-field="time" value="${esc(edit.time)}" ${disabled}></label></div>`:''}
+      ${nonFinal()?`<div class="criteria editorline"><label>تاريخ الجلسة الجديدة<input type="date" data-field="next" value="${esc(edit.next)}" ${canChooseMode()?'':'disabled'}></label>
+      <label>وقت الجلسة<input type="time" data-field="time" value="${esc(edit.time)}" ${canChooseMode()?'':'disabled'}></label></div>`:''}
       ${rulingEditor(noun)}
       <div id="editorError" role="alert"></div>
       <p id="actionReason" hidden></p>
@@ -110,13 +115,21 @@ function syncDraftActions(){
   if(next)next.disabled=dirty||review;
   if(blocked)return;
   const message=review?'اختر الصياغة بعد المراجعة للمتابعة.':
-    dirty&&next?(edit.stage==='ready'?'احفظ المنطوق المعدّل ثم أعد تأكيد الجاهزية للمداولة.':'احفظ تغييرات المسودة قبل المتابعة.'):'';
+    dirty&&next?(edit.stage==='ready'?'احفظ التعديل ثم أعد تأكيد الجاهزية للمداولة.':'احفظ تغييرات المسودة قبل المتابعة.'):'';
   $('#actionReason').textContent=message;
   $('#actionReason').hidden=!message;
   for(const button of [save,next].filter(Boolean)){
     if(button.disabled)button.setAttribute('aria-describedby','actionReason');
     else button.removeAttribute('aria-describedby');
   }
+}
+function chooseMode(mode,source){
+  const c=current();
+  if(!canChooseMode()||judgementGate(c).blocked||!editorNames().includes(mode))return;
+  if(c.route==='civil')edit.modeSource=source;
+  Object.assign(edit,{mode,type:mode,template:mode==='C'?'base':edit.template||'base',next:'',time:''});
+  dirty=true;main();
+  $('input[name=ruling]:checked').focus({preventScroll:true});
 }
 function updateEditor(e) {
   const el=e.target,key=el.dataset.field;
@@ -127,13 +140,10 @@ function updateEditor(e) {
     updateRulingNote();syncDraftActions();
     return;
   }
-  if(!canWrite())return;
+  if(el.name==='ruling')return chooseMode(el.value,'manual');
+  if(!canWrite()&&!(canChooseMode() && nonFinal() && ['next','time'].includes(key)))return;
   $('#editorError').textContent='';
-  if(el.name==='ruling') {
-    Object.assign(edit,{mode:el.value,type:el.value,template:el.value==='C'?'base':edit.template||'base',next:'',time:''});
-    dirty=true;main();
-    $('input[name=ruling]:checked').focus({preventScroll:true});
-  } else if(el.name==='member') {
+  if(el.name==='member') {
     edit.members=[...document.querySelectorAll('.member input:checked')].map(x=>x.value);dirty=true;
   } else if(key) {
     edit[key]=el.value;dirty=true;
@@ -183,6 +193,7 @@ async function persistJudgement(stage) {
 }
 const judgementActions={
   ...requestActions,
+  restoreMode:()=>chooseMode(suggestedMode(current()),'auto'),
   work:startEditor,
   original:()=>canWrite()&&show('اختيار الحكم الأصلي',current().meta.originals.map(([id,date,name,text])=>`<label class="member">
     <input name="original" type="radio" value="${id}" ${id===edit.original?'checked':''}><span>${name} · ${number(id)} · ${dateTag(date)}<small>${text}</small></span></label>`).join(''),

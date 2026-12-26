@@ -33,14 +33,41 @@ function rulingGuidance(c,g) {
     ${button('nextPending','العودة إلى الطلب '+g.label,'right','link')}</div></div>`;
   const ready=edit.stage==='ready';
   const hint=rulingNeedsReview()?'راجع صياغتك مع المنطوق المقترح أدناه قبل المتابعة.':
-    ready?'يمكنك تعديل المنطوق قبل النطق. احفظ أي تعديل ثم أعد تأكيد الجاهزية.':
+    ready?'احفظ أي تعديل قبل النطق، ثم أعد تأكيد الجاهزية.':
     c.route==='correction'?'حدّد الحكم الأصلي ثم اختر القرار.':
     !edit.judge?'اختر القاضي المكلّف في هيئة المداولة قبل حفظ المسودة.':
-    edit.stage==='draft'?'راجع المسودة واحفظ أي تعديل قبل المتابعة.':'اختر نوع القرار، ثم راجع المنطوق واحفظ المسودة.';
+    edit.stage==='draft'?'راجع المسودة واحفظ أي تعديل قبل المتابعة.':
+    c.route==='civil'?'راجع نوع القرار والمنطوق، ثم احفظ المسودة.':'اختر نوع القرار، ثم راجع المنطوق واحفظ المسودة.';
   return `<div class="step-message available">${icon('approved')}<div><strong>تم اعتماد جميع الطلبات</strong><p>${hint}</p></div></div>`;
+}
+const suggestedMode=c=>Judge.civilOutcome(c,c.requests.map(r=>findDecision(c,r)));
+function syncCivilMode(c,gate){
+  if(c.route!=='civil'||edit.stage==='issued')return;
+  const hint=$('#modeHint');
+  const automatic=edit.modeSource!=='manual';
+  const mode=gate.blocked?'':suggestedMode(c);
+  hint.hidden=!mode;
+  if(automatic){
+    if(mode){
+      if(edit.stage!=='new'&&edit.mode!==mode)dirty=true;
+      edit.mode=edit.type=mode;
+      edit.modeSource='auto';
+    }
+    for(const radio of document.querySelectorAll('.civil-modes input'))radio.checked=radio.value===mode;
+  }
+  if(!mode){hint.replaceChildren();return;}
+  const recommended=optionsByRoute.civil[mode];
+  const reason=mode==='R'?'رُفضت جميع الطلبات':mode==='A'?'قُبلت جميع الطلبات دون تعديل':
+    c.requests.some(r=>findDecision(c,r)?.mode==='change')?'عُدّل مبلغ أحد الطلبات':'قُبلت بعض الطلبات ورُفض الباقي';
+  hint.className=automatic?'automatic':'manual';
+  hint.innerHTML=automatic?
+    `<span>${icon('approved')}اختيار تلقائي · ${reason}. يمكنك تغييره.</span>`:
+    `<span>${icon('edit')}اختيار يدوي${mode!==edit.mode?' · راجع توافق المنطوق مع اختيارك.':''}</span>
+    ${button('restoreMode','العودة إلى الاختيار التلقائي «'+recommended+'»','history','link')}`;
 }
 function refreshFlow(c,justSaved) {
   const g=judgementGate(c);
+  syncCivilMode(c,g);
   syncRuling(c,g);
   $('#requestSummary').innerHTML=requestProgress(c,g)+requestTotals(c);
   $('#rulingGuide').innerHTML=rulingGuidance(c,g);
